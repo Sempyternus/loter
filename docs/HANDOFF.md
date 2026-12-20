@@ -1,6 +1,31 @@
 # HANDOFF — estado y próximo paso (las entradas nuevas van ARRIBA)
 
-## 2026-12-20 · Preparado para publicar (todavía NO publicado)
+## 2026-12-20 · Fuentes oficiales relevadas (probadas desde la PC; falta probar desde GitHub)
+- **Quini 6 · Lotería de Santa Fe**: `https://apps.loteriasantafe.gov.ar/Extractos/paginas/mostrarQuini6.xhtml?display=0`
+  (HTML; JSF/PrimeFaces). Trae las 4 modalidades, ganadores y premio c/u por nivel, Siempre Sale (aciertos) y Premio
+  Extra. Otro sorteo: POST AJAX con `javax.faces.ViewState` + cookie y `form:mesSeleccionado_input` /
+  `form:sorteoSeleccionado_input` (valores tipo "Diciembre 2026" / "Domingo 13 - 3434"). Solo los últimos 3 meses.
+  Sin CAPTCHA. Usa cookies TS* (F5): puede bloquear servidores; verificar.
+- **Loto Plus · Lotería de la Ciudad**: `https://loto.loteriadelaciudad.gob.ar/includes/resultados-data.php?sorteo=N`
+  devuelve JS con JSON (`window.PREMIOS_DATA`): números de las 4 modalidades + Plus, y por nivel `ganadores`
+  ("VACANTE" o número) y `premio_unid`. Anda para todo nuestro período (probado 3850). La portada trae el último N.
+  Corrige datos de c5n: **3918 Desquite = VACANTE (nuestro 0 era correcto)**; 3853 Match 4 = $3.857 (teníamos 4.040).
+- **Telekino · telekino.com.ar/Resultados**: Blazor Server (se arma en el navegador): hace falta un navegador sin
+  pantalla. Trae Telekino 15-12 (ganadores y premio c/u), Rekino 14 y premios por N° de cartón. Solo últimos 7 sorteos.
+- Prueba: `node scripts/probar-fuentes.js` (+ `.github/workflows/probar-fuentes.yml`, solo a mano). Desde la PC: 6 de 6 OK.
+
+**Próximo paso**: subir la prueba (con OK del usuario) y correrla en GitHub; con las fuentes que respondan, escribir
+los lectores nuevos con tests (fragmentos reales en `test/fuentes/`) y completar el histórico desde la fuente oficial.
+
+## 2026-12-20 · PUBLICADO: https://sempyternus.github.io/loter/ (repo público Sempyternus/loter)
+- Primer commit y push con OK del usuario (autor con el correo anónimo de GitHub, no el personal). Pages = "GitHub Actions".
+- **Bloqueo**: quini-6-resultados.com.ar (detrás de Cloudflare) responde 403 a los servidores de GitHub. La tarea
+  automática corre pero no trae sorteos nuevos (queda en verde: solo marca error si fallan los 3 juegos).
+  Desde la PC del usuario sí funciona. No se sabe todavía si c5n / diariouno también bloquean.
+- **Próximo paso** (decisión del usuario): cambiar la fuente de números por una que no bloquee (idealmente la
+  oficial de cada lotería) o actualizar desde la PC del usuario con una tarea programada de Windows que suba los CSV.
+
+## 2026-12-20 · Preparado para publicar
 **Hecho**
 - Sitio estático: `node scripts/armar-sitio.js` arma `sitio/` (public/ + los 3 CSV; ignorado por git).
 - `server/actualizar/cli.js`: busca sorteos nuevos por comando (código 1 solo si fallan los tres juegos).

@@ -1,0 +1,21 @@
+# Prueba a mano qué fuentes de resultados responden desde los servidores de GitHub. No guarda ni publica nada.
+# Se corre desde GitHub: Actions → "Probar fuentes" → Run workflow (o: gh workflow run probar-fuentes.yml).
+name: Probar fuentes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Probar fuentes
+        run: node scripts/probar-fuentes.js
