@@ -1,6 +1,6 @@
 # HANDOFF — estado y próximo paso (las entradas nuevas van ARRIBA)
 
-## 2026-12-20 · Lectores oficiales escritos, histórico corregido, la tarea avisa si falla — SIN SUBIR
+## 2026-12-20 · Lectores oficiales escritos, histórico corregido, la tarea avisa si falla — SUBIDO (b249115)
 - **Lectores nuevos** (`server/actualizar/`): `quini6.js` (Lotería de Santa Fe, JSF + AJAX), `lotoplus.js` (Lotería de
   la Ciudad, JSON) y `telekino.js` (telekino.com.ar con navegador sin pantalla: `conNavegador()` en `comun.js`).
   Se quitaron los de quini-6-resultados, c5n y diariouno (y sus fragmentos de test). Cada lector exporta
@@ -24,8 +24,10 @@
   frenar el guardado ni la publicación; al final la tarea se marca en rojo (GitHub manda mail) y deja un resumen.
 - **Probado**: 55 tests OK; borrando los 2 últimos sorteos de cada juego en una copia, la actualización los vuelve a traer
   idénticos; con el Telekino forzado a fallar, Quini y Loto se guardan y la salida es 1.
-- **Pendiente**: subir (commit + push, con OK del usuario) y correr "Actualizar y publicar" a mano para verlo en GitHub
-  (Telekino usa el Chrome de ubuntu-latest: no probado allá todavía). Telekino 2408 y 2409 siguen con "?" (la página
+- **En GitHub**: corrida manual 50596726826 OK (los 3 juegos "sin sorteos nuevos", sin errores; el navegador del Telekino
+  arrancó en ubuntu-latest). Sitio publicado con los datos corregidos.
+- **Próximo paso**: revisar la corrida de las 23:45 del 20/12 (primeros sorteos nuevos leídos desde GitHub: Quini 3436 y
+  Telekino 2459; en GitHub todavía no se leyó el texto de un sorteo del Telekino, solo la lista). Telekino 2408 y 2409 siguen con "?" (la página
   oficial solo muestra 7 sorteos). Monetización y contacto de la página de privacidad: siguen pendientes del usuario.
 
 ## 2026-12-20 · Fuentes oficiales relevadas — RESPONDEN DESDE GITHUB
