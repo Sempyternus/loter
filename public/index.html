@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#061410">
+<meta name="description" content="Controlá tus boletas y mirá las estadísticas del Quini 6, el Loto Plus y el Telekino. App no oficial y gratuita.">
+<title>Loter – Control de boletas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header>
+  <h1><span class="logo" aria-hidden="true"></span>Loter</h1>
+  <nav>
+    <button data-tab="boletas" class="activa">Mis boletas</button>
+    <button data-tab="estadisticas">Estadísticas</button>
+    <button data-tab="combinaciones">Combinaciones</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-boletas" data-juego="quini6">
+    <div id="juegos" class="segmentos"></div>
+    <div id="proximo" class="proximo"></div>
+    <p id="info-datos" class="sutil"></p>
+
+    <div class="boleta">
+      <div class="boleta-cab"><b id="boleta-titulo">Tu jugada</b><span id="contador"></span></div>
+      <div id="mi-jugada" class="slots" aria-label="Números elegidos"></div>
+    </div>
+    <h2 id="titulo-grilla">Elegí tus números</h2>
+    <div id="grilla" class="grilla"></div>
+    <div id="plus-box" hidden>
+      <h3>Número Plus <span class="sutil">(el de tu boleta)</span></h3>
+      <div id="grilla-plus" class="grilla"></div>
+    </div>
+    <button id="btn-limpiar" class="secundario">Limpiar</button>
+
+    <h2>Modalidades que jugaste</h2>
+    <div id="modalidades" class="checks"></div>
+
+    <h2>Sorteo</h2>
+    <select id="sorteo"></select>
+
+    <button id="btn-controlar" class="principal" disabled>Controlar boleta</button>
+    <div id="resultado" aria-live="polite"></div>
+
+    <h2>Historial <span class="sutil">(se guarda solo en este dispositivo)</span></h2>
+    <ul id="historial" class="historial"></ul>
+  </section>
+
+  <section id="tab-estadisticas" data-juego="quini6" hidden>
+    <div class="no-imprimir">
+      <button id="btn-actualizar" class="principal">Actualizar estadísticas</button>
+      <div id="estado-actualizar" class="sutil" aria-live="polite"></div>
+      <div id="juegos-est" class="segmentos"></div>
+      <button id="btn-pdf" class="secundario">Exportar PDF</button>
+    </div>
+    <div id="estadisticas"></div>
+  </section>
+
+  <section id="tab-combinaciones" data-juego="quini6" hidden>
+    <div class="aviso"><b>Importante:</b> estas combinaciones <b>no aumentan la probabilidad de ganar</b>. Todas las
+      combinaciones tienen exactamente la misma probabilidad (1 en 9.366.819 por modalidad). El criterio solo busca
+      evitar jugadas muy elegidas por otros, para no tener que compartir el premio si ganás.</div>
+    <div id="juegos-comb" class="segmentos"></div>
+    <div id="form-comb">
+      <div class="checks">
+        <label>Cantidad <select id="cant-comb"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+        <label><input type="checkbox" id="chk-calientes"> Incluir números calientes</label>
+      </div>
+      <p id="info-calientes" class="sutil"></p>
+      <button id="btn-generar" class="principal">Generar combinaciones</button>
+    </div>
+    <div id="combinaciones" aria-live="polite"></div>
+    <h3>Criterio usado</h3>
+    <ul id="criterio" class="resumen sutil"></ul>
+  </section>
+
+  <p class="legal no-imprimir">App no oficial, sin relación con las loterías que organizan estos juegos. Solo para mayores
+    de 18 años. Ante cualquier diferencia vale el extracto oficial. · <a href="privacidad.html">Privacidad</a></p>
+</main>
+
+<footer>Jugar compulsivamente es perjudicial para la salud</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

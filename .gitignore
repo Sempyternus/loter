@@ -1,0 +1,9 @@
+# Se genera al publicar (scripts/armar-sitio.js)
+sitio/
+# Respaldos y candado locales de la actualización (en GitHub, el historial de git hace de respaldo)
+data/respaldo/
+data/actualizando.lock
+data/*.tmp
+# Configuración local de Claude Code
+.claude/
+node_modules/

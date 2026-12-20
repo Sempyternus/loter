@@ -1,0 +1,10 @@
+{
+  "name": "loter",
+  "private": true,
+  "type": "module",
+  "description": "Estadísticas y control de boletas: Quini 6, Loto Plus y Telekino",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
