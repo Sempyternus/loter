@@ -1,20 +1,23 @@
-// Utilidades compartidas por los lectores de fuentes: descarga, texto, números y fechas.
-import { gunzipSync } from 'node:zlib';
+// Utilidades compartidas por los lectores de las fuentes oficiales: descarga, texto, números, montos
+// y un navegador sin pantalla para las páginas que se arman en el navegador (Telekino).
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-const UA = 'Mozilla/5.0 (compatible; Loter/1.0)';
+export const UA = 'Mozilla/5.0 (compatible; Loter/1.0; app no oficial de resultados)';
 
-// Descarga con tiempo límite. gz: descomprime un .xml.gz. Devuelve null si la página no existe.
-export async function descargar(url, { gz = false, ms = 20000 } = {}) {
+// Descarga con tiempo límite. Devuelve null si la página no existe (404).
+export async function descargar(url, { ms = 20000 } = {}) {
   const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(ms) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`${new URL(url).host} respondió ${r.status}`);
-  const buf = Buffer.from(await r.arrayBuffer());
-  return (gz && buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf) : buf).toString('utf8');
+  return r.text();
 }
 
 export const aTexto = html => html
-  .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+  .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<!\[CDATA\[|\]\]>/g, ' ').replace(/<[^>]+>/g, ' ')
+  .replace(/&nbsp;|&#160;/g, ' ').replace(/&deg;|&#176;/g, '°').replace(/\s+/g, ' ');
 
 // "13 - 22 - 23" → '13 22 23' (siempre 2 dígitos). Devuelve null si no son `cant` números válidos.
 export function numeros(txt, cant, min, max) {
@@ -23,74 +26,95 @@ export function numeros(txt, cant, min, max) {
   return n.sort((a, b) => a - b).map(x => String(x).padStart(2, '0')).join(' ');
 }
 
-// Notas de diarios (formato libre): busca una sección que empiece con `inicio`, la corta en `corte`
-// y exige que su primera serie de `cant` números (separados por "-", ",", "y" o espacios) sea
-// igual a `esperados`. Devuelve el texto que sigue a esos números, o null.
-const SEP = '(?:\\s*[-–,]\\s*|\\s+y\\s+|\\s+)';
-export function seccion(texto, inicio, cant, esperados, corte) {
-  const serie = new RegExp(`(?<![\\d.])\\d{1,2}(?:${SEP}\\d{1,2}){${cant - 1}}(?![\\d.])`);
-  for (const m of texto.matchAll(new RegExp(inicio, 'gi'))) {
-    let s = texto.slice(m.index + m[0].length, m.index + 700);
-    const c = s.search(corte);
-    if (c >= 0) s = s.slice(0, c);
-    const x = s.match(serie);
-    if (x && numeros(x[0], cant, 0, 99) === esperados) return s.slice(x.index + x[0].length);
-  }
-  return null;
-}
-
-// "$ 3.300.978.290" o "1.306.854,50" → '3300978290'. Si los puntos de miles están mal
-// (ej. "172.945.87", error de tipeo en una nota) devuelve '' para no guardar un monto falso.
-// La coma solo se acepta como decimal (1 o 2 dígitos): "5,000,000" o "1,306" devuelven ''.
+// "$ 3.300.978.290" o "1.306.854,50" → '3300978290' (parte entera). Si los puntos de miles están mal
+// devuelve '' para no guardar un monto falso. La coma solo se acepta como decimal (1 o 2 dígitos).
 export function monto(s) {
   const limpio = (s || '').replace(/[^\d.,]/g, '').replace(/[.,]+$/, '');
   const [ent, dec, ...resto] = limpio.split(',');
   if (resto.length || (dec !== undefined && !/^\d{1,2}$/.test(dec))) return '';
   return /^\d{1,3}(\.\d{3})*$|^\d+$/.test(ent) ? ent.replace(/\./g, '') : '';
 }
-// Renglón "k aciertos ..." de una nota, cortado donde empieza el siguiente "N aciertos". null si no está.
-export function renglon(texto, k) {
-  const x = texto.match(new RegExp(`(?<!\\d)${k} aciertos:?(.*?)(?=(?<!\\d)\\d{1,2} aciertos|$)`, 'i'));
-  return x ? x[1].slice(0, 200) : null;
-}
-// Ganadores dentro de un renglón: vacante / sin ganadores → '0'; "12 ganadores" → '12'; otra redacción → null.
-export function ganadoresEn(r) {
-  if (r == null) return null;
-  // La cantidad va justo antes de "ganad", sin "$" adelante ni punto final ("$ 2.817.327. Ganadores" no vale).
-  const x = r.match(/(?<![\d.,$]|\$ )(\d{1,3}(?:\.\d{3})+|\d+) ganad/i);
-  if (x) return x[1].replace(/\D/g, '');
-  return /vacante|sin ganador|ning[uú]n ganador/i.test(r) ? '0' : null;
-}
-// Primer monto "$ X" de un renglón ('' si no hay).
-// Si el número sigue con un guion y más dígitos ("$606-758", error de tipeo) devuelve ''.
-// Monto pegado a "c/u" o "cada uno" ("$601.400 c/u"): asegura que es premio por ganador y no un pozo.
-export const montoCu = r => { const x = (r || '').match(/\$ ?([\d.,]+)\s*(?:c\/u|cada uno)/i); return x ? monto(x[1]) : ''; };
-export const montoEn = r => { const x = (r || '').match(/\$ ?([\d.,]+)([-–]\d)?/); return x && !x[2] ? monto(x[1]) : ''; };
 
-// "Vacante" → '0'; "1.130" → '1130'.
-export const cantidad = s => (/vacante/i.test(s) ? '0' : s.replace(/\D/g, ''));
+// "Vacante" → '0'; "1.130" → '1130'; cualquier otra cosa → null (no se inventa una cantidad).
+export const cantidad = s => (/vacante/i.test(s ?? '') ? '0' : /^\d{1,3}(\.\d{3})*$|^\d+$/.test(String(s ?? '').trim()) ? String(s).replace(/\D/g, '') : null);
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-// "16 de diciembre de 2026" → {d:'16', m:'12', y:'2026'}
-export function fechaTexto(t) {
-  const x = t.match(/(\d{1,2}) de (\p{L}+) de (\d{4})/iu);
-  const m = x && MESES.indexOf(x[2].toLowerCase()) + 1;
-  return m ? { d: x[1].padStart(2, '0'), m: String(m).padStart(2, '0'), y: x[3] } : null;
-}
+export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-// Sitemaps mensuales (mes del sorteo y el siguiente, por si la nota salió después).
-export function mesesSitemap(y, m) {
-  const sig = m === '12' ? [String(+y + 1), '01'] : [y, String(+m + 1).padStart(2, '0')];
-  return [y + m, sig.join('')];
-}
-
-// Busca en los sitemaps de un sitio las URLs que cumplen la regex `clave` (cachea por corrida).
-export async function urlsEnSitemaps(base, meses, clave, cache) {
-  const urls = [];
-  for (const ym of meses) {
-    const url = `${base}/sitemap/news-full/sitemap-${ym}.xml.gz`;
-    if (!cache.has(url)) cache.set(url, await descargar(url, { gz: true }).catch(() => null) ?? '');
-    for (const [, u] of cache.get(url).matchAll(/<loc>([^<]+)<\/loc>/g)) if (clave.test(u)) urls.push(u);
+// Navegador sin pantalla (Chrome o Edge) manejado por su canal de control (CDP), sin dependencias.
+// fn recibe { ir(url), evaluar(expresion) } y lo que devuelva fn es el resultado. El navegador se cierra siempre.
+const NAVEGADORES = [
+  '/usr/bin/google-chrome', '/usr/bin/chromium-browser', '/usr/bin/chromium',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+];
+export async function conNavegador(fn, { ms = 90000 } = {}) {
+  const ruta = [process.env.CHROME, ...NAVEGADORES].find(p => p && existsSync(p));
+  if (!ruta) throw new Error('no hay un navegador Chrome o Edge para leer la página');
+  const perfil = mkdtempSync(join(tmpdir(), 'loter-nav-'));
+  const espera = t => new Promise(r => setTimeout(r, t));
+  const conLimite = (url, t = 5000) => fetch(url, { signal: AbortSignal.timeout(t) });
+  // Puerto 0: el navegador elige uno libre y lo anota en su carpeta (DevToolsActivePort); así no se choca con otro.
+  // En Linux (servidores de GitHub) Chrome necesita --no-sandbox; en Windows y Mac se deja su protección.
+  const args = ['--headless=new', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${perfil}`,
+    ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'];
+  // Ojo: en Windows, Edge cierra el proceso que lo lanzó y sigue en otros; por eso el cierre de `proc` no es un error.
+  let fallo = null, terminado = false, base = null, ws = null, reloj;
+  const proc = spawn(ruta, args, { stdio: 'ignore' });
+  proc.once('error', e => { fallo = new Error(`el navegador no arrancó (${e.code || e.message})`); });
+  const fin = new Promise(r => proc.once('close', () => { terminado = true; r(); }));
+  // Límite total desde el arranque: nada puede quedar esperando para siempre.
+  const limite = new Promise((_, mal) => { reloj = setTimeout(() => mal(new Error('la página tardó demasiado')), ms); });
+  try {
+    return await Promise.race([limite, (async () => {
+      let pag;
+      for (let i = 0; i < 100 && !pag; i++) {
+        if (fallo) throw fallo;
+        await espera(200);
+        try {
+          const puerto = Number(readFileSync(join(perfil, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+          base = `http://127.0.0.1:${puerto}`;
+          pag = (await (await conLimite(`${base}/json`)).json()).find(t => t.type === 'page');
+        } catch { /* todavía arrancando */ }
+      }
+      if (!pag) throw fallo ?? new Error('el navegador sin pantalla no arrancó');
+      ws = new WebSocket(pag.webSocketDebuggerUrl);
+      await new Promise((ok, mal) => { ws.onopen = ok; ws.onerror = () => mal(new Error('no se pudo conectar con el navegador')); });
+      let id = 0;
+      const pend = new Map();
+      ws.onmessage = e => { const m = JSON.parse(e.data); pend.get(m.id)?.(m); pend.delete(m.id); };
+      // Si el navegador se cae, los pedidos pendientes fallan enseguida (no esperan al límite).
+      ws.onclose = () => { for (const r of pend.values()) r({ error: { message: 'el navegador se cerró' } }); pend.clear(); };
+      const cdp = (method, params = {}) => new Promise((ok, mal) => {
+        if (ws.readyState !== WebSocket.OPEN) return mal(new Error('el navegador se cerró'));
+        pend.set(++id, m => (m.error ? mal(new Error(m.error.message)) : ok(m.result)));
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+      return fn({
+        ir: url => cdp('Page.navigate', { url }),
+        evaluar: async expresion => (await cdp('Runtime.evaluate', { expression: expresion, awaitPromise: true, returnByValue: true })).result?.value,
+      });
+    })()]);
+  } finally {
+    clearTimeout(reloj);
+    try { ws?.close(); } catch { /* ya cerrado */ }
+    let cerrado = false;
+    if (base) {
+      try { // cerrar el navegador entero (con sus procesos hijos) por el canal de control
+        const { webSocketDebuggerUrl } = await (await conLimite(`${base}/json/version`, 3000)).json();
+        const b = new WebSocket(webSocketDebuggerUrl);
+        await Promise.race([new Promise((ok, mal) => { b.onopen = ok; b.onerror = mal; }), espera(3000).then(() => { throw new Error('sin respuesta'); })]);
+        b.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+        cerrado = true;
+      } catch { /* no respondió: se fuerza abajo */ }
+    }
+    await Promise.race([fin, espera(cerrado ? 3000 : 500)]);
+    if (!terminado) { proc.kill('SIGKILL'); await Promise.race([fin, espera(3000)]); }
+    // Si no se pudo cerrar por el canal de control, en Windows quedan procesos hijos: se cierran por su carpeta de perfil.
+    if (!cerrado && process.platform === 'win32') {
+      spawnSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${perfil.split(/[\\/]/).pop()}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { stdio: 'ignore', timeout: 20000 });
+    }
+    await espera(cerrado ? 1000 : 0);
+    // Windows puede tener la carpeta tomada un momento después de cerrar: se reintenta.
+    try { rmSync(perfil, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch { /* queda en la carpeta temporal del sistema */ }
   }
-  return urls;
 }

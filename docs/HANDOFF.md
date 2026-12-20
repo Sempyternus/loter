@@ -1,6 +1,37 @@
 # HANDOFF — estado y próximo paso (las entradas nuevas van ARRIBA)
 
-## 2026-12-20 · Fuentes oficiales relevadas (probadas desde la PC; falta probar desde GitHub)
+## 2026-12-20 · Lectores oficiales escritos, histórico corregido, la tarea avisa si falla — SIN SUBIR
+- **Lectores nuevos** (`server/actualizar/`): `quini6.js` (Lotería de Santa Fe, JSF + AJAX), `lotoplus.js` (Lotería de
+  la Ciudad, JSON) y `telekino.js` (telekino.com.ar con navegador sin pantalla: `conNavegador()` en `comun.js`).
+  Se quitaron los de quini-6-resultados, c5n y diariouno (y sus fragmentos de test). Cada lector exporta
+  `nuevos(ultimo)`, `ganadores(fila, cache)` y `oficial(n, cache)`.
+- **Revisión adversarial** (2 revisores: datos mal guardados / fallas y cuelgues): 12 hallazgos, cada uno con su test
+  (A1–A4, B1–B4 en `test/actualizar.test.js`) y corregido. Claves: Quini se lee celda por celda y verifica que el
+  extracto sea del sorteo (`param_ID_sor` del PDF) y que el día de la semana cuadre; ceros de relleno = sin dato;
+  un hueco (sorteo que ya no figura) es error, no "sin novedades"; el navegador usa puerto libre (DevToolsActivePort),
+  tiene límite de tiempo total y se cierra siempre (en Windows Edge cierra el proceso lanzador: no es error).
+  B5/B6 (perfiles temporales que quedaban, esperas sin límite) se corrigieron sin test automático; verificado a mano:
+  0 procesos y 0 carpetas `loter-nav-*` después de cada corrida.
+- **Histórico corregido con la fuente oficial** (`node server/actualizar/corregir.js data --aplicar`; copia previa en
+  `data/respaldo/antes-de-oficiales-*.csv`, no se rota): Quini 23 valores (22 sorteos de los últimos 3 meses), Loto 529
+  (106 sorteos, todo el período), Telekino 27 (últimos 7). Ej.: Loto 3853 Match 4 aciertos 844→884 y $4.040→$3.857;
+  Loto 3933 Sale o Sale $336.428.571→$466.613.830; varios Loto con "0 ganadores" de 5/4 que eran cientos; Quini 3418
+  pozo = total (no lo de cada ganador); Quini La Segunda 4 aciertos con premio mínimo garantizado ($5.547,85).
+  Las "I" (vacante deducida) con dato oficial pasaron a 0. Segunda comparación: 0 diferencias.
+  Test de referencia del Loto (`estadisticas.test.js`) actualizado: Desquite 3841–3844 ahora tiene dato (101 vacantes, 4 ganadores).
+- **La tarea avisa**: `cli.js` sale con código 1 si un juego falla o quedó atrasado (`controles.js`: falta un sorteo o
+  siguen sin ganadores a las 10:00 del día siguiente, hora argentina). `publicar.yml`: el paso de búsqueda falla sin
+  frenar el guardado ni la publicación; al final la tarea se marca en rojo (GitHub manda mail) y deja un resumen.
+- **Probado**: 55 tests OK; borrando los 2 últimos sorteos de cada juego en una copia, la actualización los vuelve a traer
+  idénticos; con el Telekino forzado a fallar, Quini y Loto se guardan y la salida es 1.
+- **Pendiente**: subir (commit + push, con OK del usuario) y correr "Actualizar y publicar" a mano para verlo en GitHub
+  (Telekino usa el Chrome de ubuntu-latest: no probado allá todavía). Telekino 2408 y 2409 siguen con "?" (la página
+  oficial solo muestra 7 sorteos). Monetización y contacto de la página de privacidad: siguen pendientes del usuario.
+
+## 2026-12-20 · Fuentes oficiales relevadas — RESPONDEN DESDE GITHUB
+- Corrida "Probar fuentes" en GitHub (run 50589999103): Santa Fe OK (último y anterior), Ciudad OK, Telekino OK
+  (con navegador sin pantalla), c5n y diariouno OK; quini-6-resultados 403 (confirmado: solo esa bloquea).
+
 - **Quini 6 · Lotería de Santa Fe**: `https://apps.loteriasantafe.gov.ar/Extractos/paginas/mostrarQuini6.xhtml?display=0`
   (HTML; JSF/PrimeFaces). Trae las 4 modalidades, ganadores y premio c/u por nivel, Siempre Sale (aciertos) y Premio
   Extra. Otro sorteo: POST AJAX con `javax.faces.ViewState` + cookie y `form:mesSeleccionado_input` /

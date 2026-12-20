@@ -36,8 +36,12 @@ jobs:
       - name: Tests
         run: npm test
 
+      # Si una fuente falla o un juego quedó atrasado, este paso falla pero los pasos siguientes
+      # guardan y publican lo que sí se pudo traer; al final la tarea se marca en rojo (y GitHub avisa por mail).
       - name: Buscar sorteos nuevos
+        id: buscar
         if: github.event_name != 'push'
+        continue-on-error: true
         run: node server/actualizar/cli.js data
 
       - name: Guardar los datos nuevos en el repositorio
@@ -68,3 +72,9 @@ jobs:
       - id: deploy
         if: github.event_name != 'schedule' || steps.guardar.outputs.cambios == '1'
         uses: actions/deploy-pages@v4
+
+      - name: Avisar si la búsqueda tuvo problemas
+        if: steps.buscar.outcome == 'failure'
+        run: |
+          echo "::error::La búsqueda de sorteos tuvo problemas: ver el paso 'Buscar sorteos nuevos' y el resumen de la tarea."
+          exit 1

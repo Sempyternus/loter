@@ -17,7 +17,8 @@ test('chi-cuadrado: estadístico y p-valor como scipy', () => {
 
 for (const [j, chi, raras, vacantes, ganadores, mas] of [
   ['quini6', 37.1, 94, [97, 90, 91], [8, 15, 14], [8, 67]],
-  ['lotoplus', 26.2, 107, [104, 103, 98], [1, 2, 3], null],
+  // Loto Plus: Desquite de 3841-3844 estaba sin dato; la Lotería de la Ciudad dice 3 vacantes y 1 ganador (3843). 20/12/2026.
+  ['lotoplus', 26.2, 107, [104, 103, 101], [1, 2, 4], null],
   ['telekino', 14.2, 33, [39], [11], null],
 ]) {
   test(`${j}: coincide con el Excel de referencia`, () => {

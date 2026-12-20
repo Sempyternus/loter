@@ -5,9 +5,10 @@ Estado y próximo paso: `docs/HANDOFF.md` (solo la entrada de arriba). Sin depen
 - `server.js`: sirve `public/` y `data/*.csv`; `POST /api/actualizar`. Pruebas sin tocar data/: `node server.js <carpeta> <puerto>`.
 - `server/actualizar/index.js`: orquesta, valida, respalda (`data/respaldo/`, 5 por juego) y escribe los CSV.
   Candado `data/actualizando.lock` entre procesos. `completar-historial.js`: completa ganadores en todo el histórico.
-  `cli.js`: actualiza por comando (lo usa `.github/workflows/publicar.yml`, que además publica en GitHub Pages).
+  `cli.js`: actualiza por comando (lo usa `.github/workflows/publicar.yml`, que además publica en GitHub Pages);
+  sale con error si una fuente falla o un juego quedó atrasado (`controles.js`). `corregir.js`: compara el histórico con la fuente oficial.
 - `scripts/armar-sitio.js`: arma `sitio/` (estático) · `public/sw.js` + `manifest.webmanifest`: app instalable.
-  Un archivo por juego (`quini6.js`, `lotoplus.js`, `telekino.js`) + `comun.js` (descarga, sitemaps, `seccion()` para notas de formato libre).
+  Un lector por juego (`quini6.js`, `lotoplus.js`, `telekino.js`, fuentes oficiales) + `comun.js` (descarga, montos, navegador sin pantalla).
 - `public/js/reglas.js`: juegos, modalidades, qué paga cada una y días de sorteo (único lugar de reglas).
 - `public/css/app.css`: estética "tablero" (colores en variables; acento por juego con `data-juego`; `@media print` = PDF en blanco).
 - `public/js/control.js`: lógica pura del control de boletas · `datos.js`: lee y normaliza CSV.
@@ -60,27 +61,22 @@ Hay que normalizarlas.
   (si nadie acierta 15, se reparte entre los de 14).
   **A confirmar con el usuario**: según él, en Río Negro se pueden elegir 3 de los 15 números del cartón.
 
-## Fuentes para la actualización automática
-Todo se probó en diciembre de 2026. Los sitios pueden cambiar: el parser tiene que fallar sin romper nada y avisar.
+## Fuentes para la actualización automática (oficiales)
+Probadas en diciembre de 2026, también desde GitHub. Los sitios pueden cambiar: el lector tiene que fallar sin romper nada y avisar.
+Montos: pozo = parte entera; premio por ganador = redondeado al peso.
 
-- **Quini 6, números y ganadores**: `https://www.quini-6-resultados.com.ar/quini6/sorteo-{N}-del-dia-{dd}-{mm}-{yyyy}.htm`.
-  En la portada está el último sorteo y el listado `/quini6/sorteos-anteriores.aspx`.
-  El texto trae los bloques "SORTEO TRADICIONAL", "LA SEGUNDA DEL QUINI", "SORTEO REVANCHA" y "QUINI QUE SIEMPRE SALE",
-  y después "Detalle de Ganadores".
-- **Loto Plus, números**: `https://www.quini-6-resultados.com.ar/loto/lotoresultados.aspx?sorteo={N}`.
-  Los números están en los elementos `p.lblNumero`, en este orden: Nº Plus, Tradicional, Match, Desquite, Sale o Sale.
-  La fecha está en `p.lead b`.
-- **Loto Plus, ganadores**: hay una nota de c5n.com por sorteo, con URLs del tipo `loto-plus-resultado-del-sorteo-{N}-del-...`.
-  Se encuentran en el sitemap mensual `https://www.c5n.com/sitemap/news-full/sitemap-{yyyymm}.xml.gz`.
-  Ojo: c5n tiene errores puntuales (por ejemplo, la nota del sorteo 3910 repite la del 3909). Hay que validar
-  que los números de la nota coincidan con los de quini-6-resultados antes de usar sus premios.
-- **Telekino, números**: `https://www.quini-6-resultados.com.ar/telekino/resultados.aspx?sorteo={N}`.
-  El texto viene así: `Sorteo N del dd/mm/yyyy TELEKINO <30 dígitos> REKINO <30 dígitos>`.
-- **Telekino, ganadores**: notas de diariouno.com.ar con URLs del tipo `telekino-resultados-del-sorteo-{N}-...`.
-  Se encuentran en el sitemap `https://www.diariouno.com.ar/sitemap/news-full/sitemap-{yyyymm}.xml.gz`.
+- **Quini 6 — Lotería de Santa Fe**: `https://apps.loteriasantafe.gov.ar/Extractos/paginas/mostrarQuini6.xhtml?display=0`.
+  Página JSF: muestra un sorteo; para otro se elige mes y sorteo con un pedido AJAX (cookie + ViewState). Solo los últimos 3 meses.
+  Bloques "Tradicional Primer Sorteo", "Tradicional La Segunda del Quini", "Revancha", "Siempre Sale", "Premio Extra";
+  "1° Premio" = 6 aciertos, "2°" = 5, "3°" = 4, con pozo, ganadores (o VACANTE) y premio por ganador.
+- **Loto Plus — Lotería de la Ciudad**: `https://loto.loteriadelaciudad.gob.ar/includes/resultados-data.php?sorteo={N}`
+  (JS con `window.RESULTADOS_DATA` y `window.PREMIOS_DATA` en JSON; la portada dice cuál es el último sorteo). Todo el histórico.
+- **Telekino — telekino.com.ar/Resultados** (Lotería de la Provincia de Buenos Aires): la página se arma en el navegador (Blazor),
+  así que se lee con Chrome/Edge sin pantalla (`conNavegador()` en `comun.js`; en GitHub usa el Chrome de ubuntu-latest).
+  Un selector con los últimos 7 sorteos; tabla de 15 a 12 aciertos y la del Rekino (solo el nivel que pagó).
 
-Ante cualquier diferencia, vale el extracto oficial (Lotería de Santa Fe para el Quini 6, Lotería de la Ciudad
-para el Loto Plus y Lotería de la Provincia de Buenos Aires para el Telekino).
+Antes (hasta diciembre de 2026) se usaban quini-6-resultados.com.ar, c5n.com y diariouno.com.ar: quini-6-resultados
+bloquea los pedidos desde GitHub y las notas periodísticas tenían errores (ej. c5n 3853 y 3918).
 
 ## Estadísticas que se calculan (ver `referencia/analisis_*.py`)
 - Frecuencia por número y por modalidad, números más y menos salidos, y atraso (sorteos que pasaron sin salir).

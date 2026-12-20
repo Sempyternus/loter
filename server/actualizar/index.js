@@ -9,7 +9,7 @@ import * as quini6 from './quini6.js';
 import * as lotoplus from './lotoplus.js';
 import * as telekino from './telekino.js';
 
-const LECTORES = { quini6, lotoplus, telekino };
+export const LECTORES = { quini6, lotoplus, telekino };
 // Columnas agregadas después (niveles menores de premio): si el CSV no las tiene, se agregan al final.
 const niveles = (pre, ks) => ks.flatMap(k => [`${pre}_ganadores_${k}`, `${pre}_premio_${k}`]);
 export const COLUMNAS_NUEVAS = {
@@ -24,7 +24,7 @@ const PENDIENTES = {
   telekino: ['telekino_ganadores_15'],
 };
 // Columnas de números: [columnas, cantidad, mínimo, máximo].
-const NUMEROS = {
+export const NUMEROS = {
   quini6: [[['tradicional', 'la_segunda', 'revancha', 'siempre_sale'], 6, 0, 45]],
   lotoplus: [[['tradicional', 'match', 'desquite', 'sale_o_sale'], 6, 0, 45], [['numero_plus'], 1, 0, 9]],
   telekino: [[['telekino', 'rekino'], 15, 1, 25]],
@@ -60,7 +60,7 @@ export async function leerCsv(ruta) {
 // Candado entre procesos (servidor y comando de completar historial): un archivo en la carpeta de datos.
 // Si quedó de un corte (más de 30 minutos), se descarta.
 const CANDADO = 'actualizando.lock';
-async function conCandado(dirData, fn) {
+export async function conCandado(dirData, fn) {
   const ruta = join(dirData, CANDADO);
   let fh;
   try { fh = await open(ruta, 'wx'); } catch (e) {
@@ -140,21 +140,23 @@ async function actualizarJuego(dirData, juego) {
   validar(nuevas, filas[0], juego);
   for (const f of nuevas) if (pendiente(juego, f) && !avisos.some(a => a.startsWith(`Sorteo ${f.sorteo}:`))) avisos.push(`Sorteo ${f.sorteo}: ganadores incompletos, se reintenta en la próxima actualización`);
 
-  const completados = await completar(juego, filas.slice(0, REVISAR_ULTIMOS));
+  const { completados, avisos: avisosG } = await completar(juego, filas.slice(0, REVISAR_ULTIMOS));
+  avisos.push(...avisosG);
 
   if (nuevas.length || completados.length) await escribirCsv(dirData, juego, cols, [...nuevas].reverse().concat(filas));
   return { juego, ok: true, nuevos: nuevas.map(f => f.sorteo), completados, avisos };
 }
 
-// Reintenta los ganadores de las filas incompletas (de a una, compartiendo los sitemaps descargados).
+// Reintenta los ganadores de las filas incompletas (de a una, compartiendo la sesión con la fuente).
+// Un error de la fuente no frena a las otras filas, pero se informa.
 async function completar(juego, filas, lector = LECTORES[juego]) {
-  const completados = [], cache = new Map();
+  const completados = [], avisos = [], cache = new Map();
   for (const f of filas) {
     if (!incompleta(juego, f)) continue;
-    const g = await lector.ganadores(f, cache).catch(() => null);
+    const g = await lector.ganadores(f, cache).catch(e => { avisos.push(`Sorteo ${f.sorteo}: no se pudieron revisar los ganadores (${e.message})`); return null; });
     if (g && completarFila(f, g)) completados.push(f.sorteo);
   }
-  return completados;
+  return { completados, avisos };
 }
 
 // Una sola vez (o cuando haga falta): completa ganadores y niveles menores en TODO el histórico.
@@ -164,9 +166,9 @@ export function completarHistorial(dirData, juego, lector = LECTORES[juego]) {
     const { cols: leidas, filas } = await leerCsv(join(dirData, juego + '.csv'));
     const cols = [...leidas, ...COLUMNAS_NUEVAS[juego].filter(c => !leidas.includes(c))];
     for (const f of filas) for (const c of cols) f[c] ??= '';
-    const completados = await completar(juego, filas, lector);
+    const { completados, avisos } = await completar(juego, filas, lector);
     if (completados.length || cols.length !== leidas.length) await escribirCsv(dirData, juego, cols, filas);
-    return { juego, completados };
+    return { juego, completados, avisos };
   });
 }
 
