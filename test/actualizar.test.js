@@ -262,3 +262,26 @@ test('corregir: pisa con el valor oficial, respeta filas con otros números y gu
   assert.equal(fin[2], `2,08/12/2026,${n15},${n15},0,,3,100,,`); // números distintos: no se toca
   assert.equal(readFileSync(join(d, 'respaldo', 'antes-de-oficiales-telekino.csv'), 'utf8'), original);
 });
+
+// --- Modo de las noches de sorteo (cli.js --si-corresponde) ---
+import { spawnSync } from 'node:child_process';
+test('--si-corresponde: con todo al día no consulta ninguna página y sale bien', () => {
+  const d = mkdtempSync(join(tmpdir(), 'loter-'));
+  // Último sorteo en el futuro lejano: ningún resultado esperado todavía. Sin red: si intentara buscar, fallaría.
+  for (const j of ['quini6', 'lotoplus', 'telekino']) {
+    const original = readFileSync(new URL(`../data/${j}.csv`, import.meta.url), 'utf8').split('\n');
+    const sep = j === 'telekino' ? '/' : '-';
+    original[1] = original[1].replace(/^(\d+),\d\d[-/]\d\d[-/]\d{4}/, `$1,31${sep}12${sep}2098`);
+    writeFileSync(join(d, j + '.csv'), original.slice(0, 2).join('\n') + '\n');
+  }
+  const r = spawnSync(process.execPath, ['server/actualizar/cli.js', d, '--si-corresponde'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', env: { ...process.env, CHROME: 'no-existe' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Nada para buscar ahora/);
+});
+
+test('S1b: el control de atraso con una fecha ilegible avisa en vez de colgarse', () => {
+  const codigo = `import('./server/actualizar/controles.js').then(C => console.log(JSON.stringify(C.revisarAtraso('quini6', [{ sorteo: '1', fecha: '16-12' }]))))`;
+  const r = spawnSync(process.execPath, ['-e', codigo], { cwd: new URL('..', import.meta.url), encoding: 'utf8', timeout: 5000 });
+  assert.equal(r.signal, null, 'se colgó');
+  assert.match(r.stdout, /fecha ilegible/);
+});

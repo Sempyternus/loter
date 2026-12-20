@@ -9,13 +9,16 @@ Estado y próximo paso: `docs/HANDOFF.md` (solo la entrada de arriba). Sin depen
   sale con error si una fuente falla o un juego quedó atrasado (`controles.js`). `corregir.js`: compara el histórico con la fuente oficial.
 - `scripts/armar-sitio.js`: arma `sitio/` (estático) · `public/sw.js` + `manifest.webmanifest`: app instalable.
   Un lector por juego (`quini6.js`, `lotoplus.js`, `telekino.js`, fuentes oficiales) + `comun.js` (descarga, montos, navegador sin pantalla).
-- `public/js/reglas.js`: juegos, modalidades, qué paga cada una y días de sorteo (único lugar de reglas).
+- `public/js/reglas.js`: juegos, modalidades, qué paga cada una, días y hora de sorteo (único lugar de reglas).
+- `public/js/agenda.js`: cuándo buscar resultados (hora del sorteo + `ESPERA_MIN`, reintentos, ventana); lo usan `app.js`
+  (búsqueda automática con la app abierta) y `cli.js --si-corresponde` (tarea de GitHub en las noches de sorteo).
 - `public/css/app.css`: estética "tablero" (colores en variables; acento por juego con `data-juego`; `@media print` = PDF en blanco).
 - `public/js/control.js`: lógica pura del control de boletas · `datos.js`: lee y normaliza CSV.
 - `public/js/estadisticas.js`: frecuencias, atraso, premios, jugadas raras, chi-cuadrado (lógica pura, igual a `referencia/`).
 - `public/js/ui-estadisticas.js`: pantalla de estadísticas y PDF (impresión del navegador, estilos `@media print` en `app.css`).
 - `public/js/generador.js` (criterio y generación, lógica pura) · `ui-combinaciones.js`: pantalla "Combinaciones".
-- `public/js/ui-boletas.js`: pantalla de boletas · `historial.js`: localStorage · `app.js`: arranque.
+- `public/js/ui-boletas.js`: pantalla de boletas · `historial.js`: localStorage (borrar por juego con deshacer) · `app.js`: arranque,
+  botón Actualizar y búsqueda automática (`GET api/estado` distingue el servidor de la PC del sitio publicado).
 - `test/control.test.js`, `test/actualizar.test.js`, `test/estadisticas.test.js`, `test/generador.test.js` (+ fragmentos reales de cada fuente en `test/fuentes/`).
 
 ## Objetivo

@@ -1,14 +1,17 @@
 # Tarea automática: busca sorteos nuevos, guarda los CSV en el repositorio y publica la app en GitHub Pages.
-# Corre sola tres veces por día (horario de Argentina = UTC-3), al subir cambios a main y a mano ("Run workflow").
+# Corre sola en las noches de sorteo (cada 15 min, solo busca si ya debería haber un resultado), una vez por día
+# a las 11:00 (control completo: si algo falla, la tarea queda en rojo y GitHub avisa por mail), al subir cambios
+# a main y a mano ("Run workflow"). Horarios en UTC: Argentina = UTC-3. Días y horas de sorteo: public/js/reglas.js.
+# Ojo: GitHub puede demorar las corridas programadas unos minutos (a veces más) en horas de mucha carga.
 name: Actualizar y publicar
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '45 2 * * *'   # 23:45 ART: resultados de la noche
-    - cron: '30 5 * * *'   # 02:30 ART: reintento
-    - cron: '0 14 * * *'   # 11:00 ART: ganadores y premios que se publican al día siguiente
+    - cron: '*/15 20-23 * * 0'   # domingo 17:00-20:45 ART: Telekino (sortea 16:30)
+    - cron: '*/15 0-4 * * 0,1,4' # sábado, domingo y miércoles 21:00-01:45 ART: Quini 6 (21:15) y Loto Plus (22:00)
+    - cron: '0 14 * * *'         # 11:00 ART todos los días: control completo y ganadores publicados al día siguiente
   workflow_dispatch:
 
 permissions:
@@ -42,7 +45,8 @@ jobs:
         id: buscar
         if: github.event_name != 'push'
         continue-on-error: true
-        run: node server/actualizar/cli.js data
+        # Las corridas de las noches de sorteo buscan solo si corresponde; la de las 11:00, a mano o al subir, todo.
+        run: node server/actualizar/cli.js data ${{ (github.event_name == 'schedule' && github.event.schedule != '0 14 * * *') && '--si-corresponde' || '' }}
 
       - name: Guardar los datos nuevos en el repositorio
         id: guardar

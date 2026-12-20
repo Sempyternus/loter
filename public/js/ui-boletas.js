@@ -6,13 +6,27 @@ import * as historial from './historial.js';
 const $ = id => document.getElementById(id);
 const dd = n => String(n).padStart(2, '0');
 const fechaAR = f => f.split('-').reverse().join('/');
+// Texto guardado en el dispositivo que va dentro de un atributo HTML: sin comillas ni etiquetas.
+const attr = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const clase = p => (p === true ? 'gana' : p === null ? 'posible' : '');
 
 let datos = {}, juego = 'quini6', plus = null;
 const elegidos = new Set();
 
+let iniciada = false;
 export function iniciarBoletas(d, errores) {
   datos = d;
+  // Datos nuevos con la pantalla ya armada (botón "Actualizar" o búsqueda automática): no se borra lo que el
+  // usuario está marcando; solo se actualizan la lista de sorteos y los textos.
+  if (iniciada) {
+    // Si cambió el sorteo elegido (pasó al nuevo último), el resultado que se veía ya no corresponde.
+    if (refrescarSorteos()) $('resultado').innerHTML = '';
+    if (errores.length) $('resultado').innerHTML = errorCarga(errores);
+    else if ($('resultado').innerHTML.includes('error-carga')) $('resultado').innerHTML = '';
+    pintar(); // habilita o no "Controlar" según los datos nuevos
+    return;
+  }
+  iniciada = true;
   $('juegos').innerHTML = Object.entries(JUEGOS).map(([k, j]) => `<button data-j="${k}">${j.nombre}</button>`).join('');
   $('juegos').onclick = e => e.target.dataset.j && cambiarJuego(e.target.dataset.j);
   $('grilla').onclick = e => e.target.dataset.n && alternar(Number(e.target.dataset.n));
@@ -30,15 +44,34 @@ export function iniciarBoletas(d, errores) {
   $('btn-limpiar').onclick = () => { elegidos.clear(); plus = null; pintar(); $('resultado').innerHTML = ''; };
   $('btn-controlar').onclick = ejecutar;
   $('historial').onclick = clicHistorial;
+  $('btn-borrar-historial').onclick = borrarHistorial;
   $('resultado').onclick = e => {
     const tr = e.target.closest('tr[data-s]');
     if (tr) { $('sorteo').value = tr.dataset.s; ejecutar(); }
   };
   cambiarJuego(juego);
-  if (errores.length) $('resultado').innerHTML = `<p class="error">${errores.join('<br>')}</p>`;
+  if (errores.length) $('resultado').innerHTML = errorCarga(errores);
 }
 
 const botones = (min, max, fmt) => Array.from({ length: max - min + 1 }, (_, i) => `<button data-n="${min + i}">${fmt(min + i)}</button>`).join('');
+
+const errorCarga = errores => `<p class="error error-carga">${errores.join('<br>')}</p>`;
+
+// Lista de sorteos, cantidad cargada y próximo sorteo del juego elegido.
+// mantener: conserva el sorteo elegido (y si era "el último", pasa al nuevo último). Devuelve si cambió.
+function refrescarSorteos(mantener = true) {
+  const J = JUEGOS[juego], s = datos[juego] ?? [];
+  const sel = $('sorteo'), antes = sel.value, eraUltimo = sel.selectedIndex === 0;
+  sel.innerHTML = s.map(x => `<option value="${x.sorteo}">N° ${x.sorteo} – ${fechaAR(x.fecha)}</option>`).join('')
+    + (s.length ? `<option value="todos">Todos los sorteos cargados (${s.length})</option>` : '');
+  if (mantener && !eraUltimo && [...sel.options].some(o => o.value === antes)) sel.value = antes;
+  $('info-datos').textContent = s.length
+    ? `${s.length} sorteos cargados, hasta el N° ${s[0].sorteo} del ${fechaAR(s[0].fecha)}.`
+    : 'No hay datos cargados para este juego.';
+  const prox = proximoSorteo(J, s[0]?.fecha);
+  $('proximo').textContent = prox ? `● Próximo sorteo: ${prox}` : '';
+  return sel.value !== antes;
+}
 
 function cambiarJuego(k) {
   juego = k; elegidos.clear(); plus = null;
@@ -55,13 +88,7 @@ function cambiarJuego(k) {
   $('modalidades').innerHTML = J.fijas
     ? `<p class="sutil">Tu apuesta incluye siempre las ${J.modalidades.length}: ${J.modalidades.map(m => m.nombre).join(', ')}.</p>`
     : gruposModalidades(J).map(g => `<label><input type="checkbox" value="${g.map(m => m.clave).join(',')}" checked> ${g.map(m => m.nombre).join(' + ')}</label>`).join('');
-  $('sorteo').innerHTML = s.map(x => `<option value="${x.sorteo}">N° ${x.sorteo} – ${fechaAR(x.fecha)}</option>`).join('')
-    + (s.length ? `<option value="todos">Todos los sorteos cargados (${s.length})</option>` : '');
-  $('info-datos').textContent = s.length
-    ? `${s.length} sorteos cargados, hasta el N° ${s[0].sorteo} del ${fechaAR(s[0].fecha)}.`
-    : 'No hay datos cargados para este juego.';
-  const prox = proximoSorteo(J, s[0]?.fecha);
-  $('proximo').textContent = prox ? `● Próximo sorteo: ${prox}` : '';
+  refrescarSorteos(false);
   $('resultado').innerHTML = '';
   pintar();
   mostrarHistorial();
@@ -128,6 +155,7 @@ function ejecutar() {
   const jugada = { numeros: [...elegidos].sort((a, b) => a - b), plus };
   const v = $('sorteo').value;
   const lista = v === 'todos' ? datos[juego] : datos[juego].filter(s => s.sorteo === Number(v));
+  if (!lista.length) { $('resultado').innerHTML = '<p class="error">No hay datos del sorteo elegido.</p>'; return; }
   const res = lista.map(s => controlar(juego, jugada, s, modalidades));
   $('resultado').innerHTML = v === 'todos' ? htmlResumen(res) : htmlDetalle(res[0]);
   historial.guardar({ juego, numeros: jugada.numeros, plus, modalidades });
@@ -168,9 +196,43 @@ function htmlResumen(lista) {
 function mostrarHistorial() {
   const items = historial.listar(juego);
   $('historial').innerHTML = items.length
-    ? items.map(b => `<li><span class="nums mini">${b.numeros.map(n => `<i>${dd(n)}</i>`).join('')}${b.plus != null ? `<i class="plus">${b.plus}</i>` : ''}</span>
-      <button data-cargar="${b.id}">Cargar</button><button data-borrar="${b.id}" aria-label="Borrar">✕</button></li>`).join('')
+    ? items.map(b => `<li><span class="nums mini">${b.numeros.map(n => `<i>${dd(Number(n))}</i>`).join('')}${b.plus != null ? `<i class="plus">${Number(b.plus)}</i>` : ''}</span>
+      <button data-cargar="${attr(b.id)}">Cargar</button><button data-borrar="${attr(b.id)}" aria-label="Borrar">✕</button></li>`).join('')
     : '<li class="sutil">Todavía no controlaste boletas de este juego.</li>';
+  $('btn-borrar-historial').hidden = !items.length;
+  $('btn-borrar-historial').textContent = `Borrar historial de ${JUEGOS[juego].nombre} (${items.length})`;
+}
+
+// Borra todas las boletas guardadas del juego elegido, previa confirmación, con 10 segundos para deshacer.
+let deshacer = null;
+function borrarHistorial() {
+  const n = historial.listar(juego).length, nombre = JUEGOS[juego].nombre;
+  if (!n || !confirm(`¿Borrar las ${n} boleta${n > 1 ? 's' : ''} guardada${n > 1 ? 's' : ''} de ${nombre}? Las de los otros juegos quedan.`)) return;
+  const borradas = historial.borrarJuego(juego);
+  const aviso = $('aviso-historial');
+  clearTimeout(deshacer?.reloj);
+  if (!borradas.length) {
+    deshacer = null; // el aviso de deshacer anterior se reemplaza por el error: ya no se ofrece
+    aviso.innerHTML = '<p class="error">No se pudo borrar el historial en este dispositivo.</p>';
+    return;
+  }
+  mostrarHistorial();
+  // Si había otro borrado reciente sin deshacer (por ejemplo, de otro juego), "Deshacer" recupera los dos.
+  const todas = [...(deshacer?.borradas ?? []), ...borradas];
+  const juegos = [...new Set(todas.map(b => JUEGOS[b.juego]?.nombre ?? b.juego))].join(' y ');
+  aviso.innerHTML = `<p class="aviso">Se borr${todas.length > 1 ? 'aron' : 'ó'} ${todas.length} boleta${todas.length > 1 ? 's' : ''} de ${juegos}. <button id="btn-deshacer" class="secundario">Deshacer</button></p>`;
+  deshacer = { borradas: todas, reloj: setTimeout(() => { aviso.innerHTML = ''; deshacer = null; }, 10000) };
+  $('btn-deshacer').onclick = () => {
+    if (!deshacer) return;
+    clearTimeout(deshacer.reloj);
+    const total = new Set(deshacer.borradas.map(b => b.id)).size;
+    const n = historial.restaurar(deshacer.borradas);
+    deshacer = null;
+    aviso.innerHTML = n === total ? ''
+      : n ? `<p class="aviso">Se recuperaron ${n} de ${total} boletas (el historial guarda hasta 100).</p>`
+        : '<p class="error">No se pudieron recuperar las boletas borradas.</p>';
+    mostrarHistorial();
+  };
 }
 
 function clicHistorial(e) {

@@ -25,8 +25,12 @@ function json(res, codigo, obj) {
 }
 
 async function api(req, res, ruta) {
+  // La app pregunta esto al abrir para saber que puede buscar sorteos ella misma (en el sitio publicado no existe).
+  if (ruta === '/api/estado' && req.method === 'GET') return json(res, 200, { ok: true, local: true });
   if (ruta === '/api/actualizar' && req.method === 'POST') {
-    return json(res, 200, { ok: true, juegos: await actualizarTodo(DATA) });
+    // ?juegos=quini6,telekino: solo esos (la búsqueda automática pide solo los que tienen un sorteo pendiente).
+    const pedidos = new URL(req.url, 'http://x').searchParams.get('juegos')?.split(',').filter(j => ['quini6', 'lotoplus', 'telekino'].includes(j));
+    return json(res, 200, { ok: true, juegos: await actualizarTodo(DATA, pedidos?.length ? pedidos : undefined) });
   }
   json(res, 404, { ok: false, mensaje: 'Ruta inexistente' });
 }

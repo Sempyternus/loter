@@ -10,7 +10,7 @@
 // Sale o Sale) y el dígito Plus acertado.
 export const JUEGOS = {
   quini6: {
-    nombre: 'Quini 6', min: 0, max: 45, cantidad: 6, dias: [3, 0], // días de sorteo (0 = domingo … 3 = miércoles)
+    nombre: 'Quini 6', min: 0, max: 45, cantidad: 6, dias: [3, 0], hora: '21:15', // días de sorteo (0 = domingo … 3 = miércoles) y hora argentina
     modalidades: [
       { clave: 'tradicional', nombre: 'Tradicional', paga: [6, 5, 4], gan: 'trad_ganadores_6', pozo: 'trad_pozo_6', pre: 'trad' },
       { clave: 'la_segunda', nombre: 'La Segunda', paga: [6, 5, 4], gan: 'seg_ganadores_6', pozo: 'seg_pozo_6', pre: 'seg' },
@@ -24,7 +24,7 @@ export const JUEGOS = {
   lotoplus: {
     // La apuesta incluye siempre las 4 modalidades (confirmado por el usuario): no se eligen.
     fijas: true,
-    nombre: 'Loto Plus', min: 0, max: 45, cantidad: 6, dias: [3, 6], plus: { min: 0, max: 9, con: ['tradicional', 'match', 'desquite', 'sale_o_sale'] },
+    nombre: 'Loto Plus', min: 0, max: 45, cantidad: 6, dias: [3, 6], hora: '22:00', plus: { min: 0, max: 9, con: ['tradicional', 'match', 'desquite', 'sale_o_sale'] },
     modalidades: [
       { clave: 'tradicional', nombre: 'Tradicional', paga: [6, 5, 4], gan: 'trad_ganadores_6', pozo: 'trad_pozo_6', pre: 'trad' },
       { clave: 'match', nombre: 'Match', paga: [6, 5, 4], gan: 'match_ganadores_6', pozo: 'match_pozo_6', pre: 'match' },
@@ -33,7 +33,7 @@ export const JUEGOS = {
     ],
   },
   telekino: {
-    nombre: 'Telekino', min: 1, max: 25, cantidad: 15, dias: [0],
+    nombre: 'Telekino', min: 1, max: 25, cantidad: 15, dias: [0], hora: '16:30',
     modalidades: [
       { clave: 'telekino', nombre: 'Telekino', paga: [15, 14, 13, 12], gan: 'telekino_ganadores_15', pozo: 'telekino_premio_15', pre: 'telekino' },
       { clave: 'rekino', nombre: 'Rekino', rekino: true, gan: 'rekino_ganadores', premioCu: 'rekino_premio_cu' },

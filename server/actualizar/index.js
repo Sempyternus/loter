@@ -174,11 +174,11 @@ export function completarHistorial(dirData, juego, lector = LECTORES[juego]) {
 
 let enCurso = null;
 
-// Actualiza los tres juegos por separado: si uno falla, los otros siguen.
-export function actualizarTodo(dirData) {
+// Actualiza los juegos por separado (por defecto los tres): si uno falla, los otros siguen.
+export function actualizarTodo(dirData, juegos = Object.keys(LECTORES)) {
   const fallo = j => e => ({ juego: j, ok: false, nuevos: [], completados: [], avisos: [`No se pudo actualizar: ${e.message}`] });
-  enCurso ??= conCandado(dirData, () => Promise.all(Object.keys(LECTORES).map(j => actualizarJuego(dirData, j).catch(fallo(j)))))
-    .catch(e => Object.keys(LECTORES).map(j => fallo(j)(e)))
+  enCurso ??= conCandado(dirData, () => Promise.all(juegos.map(j => actualizarJuego(dirData, j).catch(fallo(j)))))
+    .catch(e => juegos.map(j => fallo(j)(e)))
     .finally(() => { enCurso = null; });
   return enCurso;
 }

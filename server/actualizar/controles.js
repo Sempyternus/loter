@@ -17,6 +17,7 @@ export function revisarAtraso(juego, filas, ahora = Date.now()) {
   // Próximo día de sorteo después del último guardado.
   const dias = JUEGOS[juego].dias;
   let t = medianoche(ult.fecha);
+  if (!Number.isFinite(t) || !/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(ult.fecha)) return [`${juego}: fecha ilegible en el último sorteo guardado (${ult.sorteo}: "${ult.fecha}")`];
   do t += 864e5; while (!dias.includes(new Date(t + ART * 3600e3).getUTCDay()));
   if (ahora > t + MARGEN_H * 3600e3) {
     const f = new Date(t + ART * 3600e3);

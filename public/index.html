@@ -22,6 +22,7 @@
 </header>
 
 <main>
+  <div id="aviso-auto" class="aviso-auto no-imprimir" role="status" hidden></div>
   <section id="tab-boletas" data-juego="quini6">
     <div id="juegos" class="segmentos"></div>
     <div id="proximo" class="proximo"></div>
@@ -50,12 +51,16 @@
 
     <h2>Historial <span class="sutil">(se guarda solo en este dispositivo)</span></h2>
     <ul id="historial" class="historial"></ul>
+    <button id="btn-borrar-historial" class="secundario" hidden>Borrar historial</button>
+    <div id="aviso-historial" aria-live="polite"></div>
   </section>
 
   <section id="tab-estadisticas" data-juego="quini6" hidden>
     <div class="no-imprimir">
       <button id="btn-actualizar" class="principal">Actualizar estadísticas</button>
       <div id="estado-actualizar" class="sutil" aria-live="polite"></div>
+      <label class="auto"><input type="checkbox" id="auto-activo"> Buscar los resultados solo, después de cada sorteo</label>
+      <div id="estado-auto" class="sutil"></div>
       <div id="juegos-est" class="segmentos"></div>
       <button id="btn-pdf" class="secundario">Exportar PDF</button>
     </div>

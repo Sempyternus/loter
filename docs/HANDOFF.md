@@ -1,5 +1,25 @@
 # HANDOFF — estado y próximo paso (las entradas nuevas van ARRIBA)
 
+## 2026-12-20 · Borrar historial + búsqueda automática según el horario de sorteo — SUBIDO
+- **Borrar historial** (Mis boletas): botón "Borrar historial de <juego> (N)", pide confirmación, borra solo ese juego y
+  ofrece "Deshacer" 10 s (si se borran dos juegos seguidos, deshace los dos). `historial.js`: `borrarJuego`, `restaurar`.
+- **Horarios** en `reglas.js` (`hora`, hora argentina): Quini 6 mié/dom 21:15, Loto Plus mié/sáb 22:00, Telekino dom 16:30
+  (según prensa: La Nación, c5n; el del Telekino cambió varias veces, verificar si deja de llegar a tiempo).
+- **`public/js/agenda.js`**: `ESPERA_MIN = 30` (los "x minutos" después del sorteo; cambiar ahí), reintento cada 10 min,
+  ventana de 6 h. Lo usan la app y la tarea de GitHub.
+- **App abierta**: casilla "Buscar los resultados solo…" (prendida por defecto). Con `npm start` busca en las loterías
+  solo los juegos pendientes (`POST api/actualizar?juegos=`); en el sitio publicado relee los datos (y cada 1 h si la
+  tarea de GitHub se atrasó). Aviso "Llegaron resultados nuevos". Al llegar datos ya no se borra la boleta que se está
+  marcando. Errores visibles en la línea de estado y espera más larga tras fallar (10→20→30 min).
+- **Tarea de GitHub**: cada 15 min dom 17:00–20:45 y sáb/dom/mié 21:00–01:45 (ART) con `cli.js --si-corresponde` (solo
+  busca si falta el sorteo de esa noche; no marca en rojo) + control completo diario 11:00 (marca en rojo y manda mail).
+- **Revisión adversarial** (2 revisores: borrado/estado de pantalla y agenda/carga): 14 hallazgos corregidos. Tests nuevos:
+  `test/agenda.test.js`, `test/historial.test.js` (H5–H7), S1/S1b (fecha ilegible colgaba la agenda y el control de
+  atraso), S2, S5. Los de pantalla se reprodujeron con un DOM simulado (scratchpad) y en el navegador.
+- **Probado**: 73 tests OK; en el navegador con hora simulada, la app buscó sola el Quini 6 3435 en Santa Fe, mostró el
+  error forzado del Telekino y conservó la boleta; borrar y deshacer en pantalla.
+- **Próximo paso**: mirar las corridas nocturnas en GitHub (la primera: hoy domingo 17:00 ART, Telekino).
+
 ## 2026-12-20 · Lectores oficiales escritos, histórico corregido, la tarea avisa si falla — SUBIDO (b249115)
 - **Lectores nuevos** (`server/actualizar/`): `quini6.js` (Lotería de Santa Fe, JSF + AJAX), `lotoplus.js` (Lotería de
   la Ciudad, JSON) y `telekino.js` (telekino.com.ar con navegador sin pantalla: `conNavegador()` en `comun.js`).
